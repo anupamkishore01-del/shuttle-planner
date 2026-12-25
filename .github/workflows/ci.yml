@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Validate the seeded timetable
+        shell: bash
+        run: mvn -B -q compile && java -cp target/classes com.campus.shuttle.cli.Main validate
+      - name: Build and run tests
+        run: mvn -B verify
+      - name: Run the missed-transfer demo
+        run: mvn -B -q package -DskipTests && java -jar target/shuttle-planner.jar plan --from GATE1 --to CANTEEN --time 09:00:00
+      - name: Run benchmark (informational only)
+        shell: bash
+        run: java -cp target/classes com.campus.shuttle.bench.Benchmark
